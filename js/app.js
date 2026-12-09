@@ -10,6 +10,7 @@ const KIND_META = {
   polytechnics:  { label: "Polytechnic",          unitLabel: "School" },
   monotechnics:  { label: "Monotechnic",          unitLabel: "Department" },
   health:        { label: "College of Health",    unitLabel: "School" },
+  nursing:       { label: "School of Nursing & Midwifery", unitLabel: "School" },
 };
 
 /* Live data lives in a Google Sheet (published to the web as CSV, one tab
@@ -18,9 +19,9 @@ const KIND_META = {
    web. Each tab has its own gid (visible in the browser URL as ?gid=... when
    that tab is selected) and its own column names, which is why `columns`
    below maps this app's field names to whatever that tab actually calls
-   them. Monotechnics and Colleges of Health have no tab yet, so they're
-   left out of SHEET_SOURCES entirely and stay "coming soon". */
-const SHEET_KEY = "2PACX-1vSSW4sqeZFTc9kQdHFOALOvRcwD8KuSZGraEoZuJa4JdevPedDKH0a3eQ0zwlMHjOnxvaQihO2C4Eea";
+   them. Monotechnics, Colleges of Health and Nursing & Midwifery tabs have
+   no unit (faculty/school) column, so `unit` is omitted for them. */
+const SHEET_KEY = "2PACX-1vR57VA27_kVGiLuheyNS-Lje6Jg-GUkFPlG5jvbNbTbSP6_3h51RPladH9_jUHPTwNLoJUirzx2ots3";
 
 function sheetCsvUrl(gid){
   return `https://docs.google.com/spreadsheets/d/e/${SHEET_KEY}/pub?gid=${gid}&single=true&output=csv`;
@@ -28,16 +29,28 @@ function sheetCsvUrl(gid){
 
 const SHEET_SOURCES = {
   universities: {
-    gid: "2065139486",
-    columns: { institution: "UNIVERSITIES", unit: "Faculty", programme: "Programmes", state: "STATE", website: "Website Faculties", proprietorship: "TYPE OF PROPRIETARY" },
+    gid: "0",
+    columns: { institution: "Universities", unit: "Faculties", programme: "Programmes", state: "State", website: "Website Faculties", proprietorship: "Type of Proprietary" },
   },
   colleges: {
-    gid: "1234885830",
-    columns: { institution: "COLLEGE OF EDUCATION", unit: "SCHOOLS", programme: "PROGRAMME", programmeType: "PROGRAMME TYPE", state: "STATE", website: "Website Schools", proprietorship: "PROPRIETY" },
+    gid: "1844314682",
+    columns: { institution: "Colleges of Education", unit: "Schools", programme: "Programmes", programmeType: "Programm Type", state: "State", website: "Website Schools", proprietorship: "Type of Proprietary" },
   },
   polytechnics: {
-    gid: "1375561536",
-    columns: { institution: "Polytechnic", unit: "Facilities", programme: "Programmes", state: "STATE", website: "WEBSITE", proprietorship: "TYPE OF PROPREITARY" },
+    gid: "263237936",
+    columns: { institution: "Polytechnics", unit: "Schools", programme: "Programmes", programmeType: "Programm Type", state: "State", website: "Website Schools", proprietorship: "Type of Proprietary" },
+  },
+  monotechnics: {
+    gid: "275578005",
+    columns: { institution: "Monotechnis", programme: "Programmes", programmeType: "Programm Type", state: "State", website: "Website Schools", proprietorship: "Type of Proprietary" },
+  },
+  health: {
+    gid: "312737515",
+    columns: { institution: "Colleges of Health & Technology", programme: "Programmes", programmeType: "Programme Type", state: "State", website: "Website Programs", proprietorship: "Type of Proprietary" },
+  },
+  nursing: {
+    gid: "2077806956",
+    columns: { institution: "Schools of Nursing and Midwifery", programme: "Programmes", programmeType: "Program Type", state: "State", website: "Website Programs", proprietorship: "Type of Proprietary" },
   },
 };
 
@@ -533,7 +546,7 @@ function card(r){
     </div>
     <div class="card-actions">
       ${siteAction}
-      <button class="add ${state.compare.has(r.id)?'added':''}" data-id="${r.id}">${state.compare.has(r.id) ? 'Added ✓' : '+ Compare'}</button>
+      <button data-tooltip="Compare on up to 3 listings you're weighing up, then open Compare again from the header." class="add ${state.compare.has(r.id)?'added':''}" data-id="${r.id}">${state.compare.has(r.id) ? 'Added ✓' : '+ Compare'}</button>
     </div>
   `;
   el.querySelector('button.add').addEventListener('click', () => {
