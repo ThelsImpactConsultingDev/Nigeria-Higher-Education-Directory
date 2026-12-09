@@ -161,7 +161,7 @@
     padding:9px 6px; border:none; background:#FBFAF6; font-size:0.78rem; color:var(--ink-muted); font-weight:500; line-height:1.25;
   }
   .toggle-group button.active{background:var(--navy); color:#fff;}
-  .toggle-group button[data-type="all"], .toggle-group button[data-type="health"]{grid-column:1 / -1;}
+  .toggle-group button[data-type="all"], .toggle-group button[data-type="health"], .toggle-group button[data-type="nursing"]{grid-column:1 / -1;}
   .checkbox-list label{
     display:flex; align-items:center; gap:8px; font-size:0.87rem; color:var(--ink); margin-bottom:8px; text-transform:none; letter-spacing:0; font-weight:400;
   }

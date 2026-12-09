@@ -35,19 +35,21 @@ failing silently.
 ## Editing the data
 
 The data source is this Google Sheet:
-https://docs.google.com/spreadsheets/d/1srub2TQsRPIWYH9IqZZfB-hajgJj6B62hlnhqxZIV-g/edit
+https://docs.google.com/spreadsheets/d/1avOTwMrleCgP1u3SudnBcWhQRTQwid8Vkk6UJ2pFnOU/edit
 
-It has 3 tabs, each mapped to one category in `SHEET_SOURCES` in `js/app.js`:
+It has 6 tabs, each mapped to one category in `SHEET_SOURCES` in `js/app.js`:
 
-| Tab                                             | Category              | Columns                                                                              |
-| ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
-| `Cleaned_Fed_State_Private_Uny_Faculty_Courses` | Universities          | UNIVERSITIES, Faculty, Programmes, STATE, Website Faculties, TYPE OF PROPRIETARY               |
-| `Cleaned Colleges of Education`                 | Colleges of Education | COLLEGE OF EDUCATION, SCHOOLS, PROGRAMME, PROGRAMME TYPE, STATE, PROPRIETY, Website Schools |
-| `Fed_St_Pri_Polytechnics_programmes`            | Polytechnics          | Polytechnic, Programmes, Facilities, STATE, WEBSITE, TYPE OF PROPREITARY             |
+| Tab                     | Category                      | Columns read                                                                 |
+| ----------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| `University`            | Universities                  | Universities, Faculties, Programmes, State, Website Faculties, Type of Proprietary |
+| `Polytechnic`           | Polytechnics                  | Polytechnics, Schools, Programmes, Programm Type, State, Website Schools, Type of Proprietary |
+| `College of Education`  | Colleges of Education         | Colleges of Education, Schools, Programmes, Programm Type, State, Website Schools, Type of Proprietary |
+| `Monotechnics`          | Monotechnics                  | Monotechnis, Programmes, Programm Type, State, Website Schools, Type of Proprietary |
+| `College of Health`     | Colleges of Health            | Colleges of Health & Technology, Programmes, Programme Type, State, Website Programs, Type of Proprietary |
+| `Nursing and midwifery` | Schools of Nursing & Midwifery | Schools of Nursing and Midwifery, Programmes, Program Type, State, Website Programs, Type of Proprietary |
 
-**Monotechnics** and **Colleges of Health** have no tab yet, so they stay
-"coming soon" — add a tab for either and a matching entry in
-`SHEET_SOURCES` to bring them online.
+Column names must match the sheet headers exactly (including the existing
+spellings such as `Programm Type` and `Monotechnis`).
 
 To edit: open the sheet, edit the relevant tab, done — the site re-fetches
 on every page load, no re-publish step needed. If you rename a column
