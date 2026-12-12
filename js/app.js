@@ -191,6 +191,7 @@ const state = {
   stateFilter: "",
   progQuery: "",
   progTypeFilter: "",
+  unitFilter: "",
   instFilter: "",
   heroQuery: "",
   owners: new Set(["Federal","State","Private"]),
@@ -205,6 +206,15 @@ const state = {
    institution type is "Universities", since it doesn't apply there yet. */
 function awardTypeApplies(type){
   return type !== "universities";
+}
+
+/* Monotechnics, Colleges of Health and Nursing & Midwifery tabs have no
+   faculty/school/department column in the sheet, so unlike Universities,
+   Colleges of Education and Polytechnics, the field is never populated for
+   them -- hide it entirely for those three rather than showing it blank. */
+const NO_UNIT_KINDS = new Set(["monotechnics", "health", "nursing"]);
+function unitApplies(type){
+  return !NO_UNIT_KINDS.has(type);
 }
 
 const fmt = n => n.toLocaleString('en-US');
@@ -296,23 +306,34 @@ zoneOrder.forEach(z => {
   zoneSelect.appendChild(opt);
 });
 
-/* Programme is a dependent dropdown: its option list narrows to whatever
-   institution type (and, once one is picked, institution) is currently
-   selected, so the suggestions stay relevant to what's selected rather
-   than listing every programme in the whole directory. */
-function scopedRecords(){
+/* Faculty/School and Programme are dependent dropdowns: their option lists
+   narrow to whatever institution type (and, once one is picked, faculty)
+   is currently selected, so e.g. choosing "Engineering" as a faculty only
+   offers Engineering-related programmes rather than every programme in the
+   whole directory. */
+function scopedRecords({ toUnit } = {}){
   return ALL.filter(r => {
     if(state.type !== 'all' && r.kind !== state.type) return false;
     if(state.instFilter && r.institution !== state.instFilter) return false;
+    if(toUnit && state.unitFilter && r.unit !== state.unitFilter) return false;
     return true;
   });
 }
 
 function refreshDependentOptions(){
+  const unitOptions = document.getElementById('unitOptions');
   const progOptions = document.getElementById('progOptions');
+  unitOptions.innerHTML = "";
   progOptions.innerHTML = "";
 
-  const programmes = [...new Set(scopedRecords().map(r=>r.programme))].filter(Boolean).sort();
+  const units = [...new Set(scopedRecords().map(r=>r.unit))].filter(Boolean).sort();
+  units.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u;
+    unitOptions.appendChild(opt);
+  });
+
+  const programmes = [...new Set(scopedRecords({toUnit:true}).map(r=>r.programme))].filter(Boolean).sort();
   programmes.forEach(p => {
     const opt = document.createElement('option');
     opt.value = p;
@@ -332,6 +353,18 @@ function syncAwardTypeVisibility(){
   }
 }
 syncAwardTypeVisibility();
+
+/* Faculty/School/Department is only meaningful for the institution types
+   whose sheet actually carries that column -- hide the whole field for
+   Monotechnics, Colleges of Health and Nursing & Midwifery. */
+function syncUnitVisibility(){
+  document.getElementById('unitField').style.display = unitApplies(state.type) ? '' : 'none';
+  if(!unitApplies(state.type) && state.unitFilter){
+    state.unitFilter = '';
+    document.getElementById('unitSelect').value = '';
+  }
+}
+syncUnitVisibility();
 
 const zoneStrip = document.getElementById('zoneStrip');
 zoneOrder.forEach(z => {
@@ -354,11 +387,15 @@ document.querySelectorAll('#typeToggle button').forEach(btn => {
     document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
     state.type = btn.dataset.type;
-    // Programme picks made under the previous type rarely carry over
-    // cleanly, so clear the dependent field rather than leaving a stale
-    // (and now possibly invalid) selection in place.
+    // Faculty/programme picks made under the previous type rarely carry
+    // over cleanly, so clear the dependent fields rather than leaving a
+    // stale (and now possibly invalid) selection in place.
+    state.unitFilter = ''; document.getElementById('unitSelect').value = '';
     state.progQuery = ''; document.getElementById('progInput').value = '';
+    document.getElementById('unitSelectLabel').textContent =
+      (KIND_META[btn.dataset.type] ? KIND_META[btn.dataset.type].unitLabel : 'Faculty / School / Department');
     syncAwardTypeVisibility();
+    syncUnitVisibility();
     refreshDependentOptions();
     state.visibleCount = PAGE_SIZE;
     render();
@@ -376,6 +413,11 @@ document.getElementById('progInput').addEventListener('input', e => {
 });
 document.getElementById('progTypeSelect').addEventListener('change', e => {
   state.progTypeFilter = e.target.value; state.visibleCount = PAGE_SIZE; render();
+});
+document.getElementById('unitSelect').addEventListener('input', e => {
+  state.unitFilter = e.target.value.trim(); state.visibleCount = PAGE_SIZE;
+  refreshDependentOptions();
+  render();
 });
 document.getElementById('heroSearch').addEventListener('input', e => {
   state.heroQuery = e.target.value.toLowerCase(); state.visibleCount = PAGE_SIZE; render();
@@ -395,18 +437,21 @@ document.getElementById('loadMoreBtn').addEventListener('click', () => {
 });
 document.getElementById('resetBtn').addEventListener('click', () => {
   state.type = "all"; state.zone = null; state.stateFilter = ""; state.progQuery = "";
-  state.progTypeFilter = ""; state.instFilter = "";
+  state.progTypeFilter = ""; state.unitFilter = ""; state.instFilter = "";
   state.heroQuery = ""; state.owners = new Set(["Federal","State","Private"]);
   state.sort = "institution"; state.visibleCount = PAGE_SIZE;
   document.getElementById('stateSelect').value = "";
   document.getElementById('progInput').value = "";
   document.getElementById('progTypeSelect').value = "";
+  document.getElementById('unitSelect').value = "";
   document.getElementById('zoneSelect').value = "";
+  document.getElementById('unitSelectLabel').textContent = "Faculty / School / Department";
   document.getElementById('heroSearch').value = "";
   document.querySelectorAll('#ownerFilters input').forEach(i=>i.checked=true);
   document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.remove('active'));
   document.querySelector('#typeToggle button[data-type="all"]').classList.add('active');
   syncAwardTypeVisibility();
+  syncUnitVisibility();
   refreshDependentOptions();
   render();
 });
@@ -419,6 +464,7 @@ function filtered(){
     if(state.stateFilter && !r.state.toLowerCase().includes(state.stateFilter.toLowerCase())) return false;
     if(!state.owners.has(r.proprietorship)) return false;
     if(awardTypeApplies(state.type) && state.progTypeFilter && r.programmeType !== state.progTypeFilter) return false;
+    if(unitApplies(state.type) && state.unitFilter && !r.unit.toLowerCase().includes(state.unitFilter.toLowerCase())) return false;
     if(state.progQuery && !r.programme.toLowerCase().includes(state.progQuery)) return false;
     if(state.heroQuery){
       const hay = (r.programme+" "+r.institution+" "+r.state+" "+r.unit).toLowerCase();
@@ -478,6 +524,7 @@ function renderActiveFilters(){
   if(state.instFilter) chips.push(['Institution: '+state.instFilter, () => { state.instFilter=''; }]);
   if(state.zone) chips.push(['Zone: '+state.zone, () => { state.zone=null; document.getElementById('zoneSelect').value=''; }]);
   if(state.stateFilter) chips.push(['State: '+state.stateFilter, () => { state.stateFilter=''; document.getElementById('stateSelect').value=''; }]);
+  if(unitApplies(state.type) && state.unitFilter) chips.push(['Faculty/School: '+state.unitFilter, () => { state.unitFilter=''; document.getElementById('unitSelect').value=''; refreshDependentOptions(); }]);
   if(state.progQuery) chips.push(['Programme: "'+state.progQuery+'"', () => { state.progQuery=''; document.getElementById('progInput').value=''; }]);
   if(awardTypeApplies(state.type) && state.progTypeFilter) chips.push(['Award: '+state.progTypeFilter, () => { state.progTypeFilter=''; document.getElementById('progTypeSelect').value=''; }]);
   if(state.owners.size < 3) chips.push(['Ownership: '+[...state.owners].join(', '), () => { state.owners=new Set(['Federal','State','Private']); document.querySelectorAll('#ownerFilters input').forEach(i=>i.checked=true); }]);
@@ -511,6 +558,7 @@ function card(r){
     </div>
     <div class="prog">${r.programme}</div>
     <button type="button" class="inst inst-link" title="See every faculty and programme at ${r.institution}">${r.institution}</button>
+    ${r.unit ? `<button type="button" class="fac fac-link" title="See every programme under ${r.unitLabel} of ${r.unit}">${r.unitLabel}: ${r.unit}</button>` : ''}
     <div class="meta">
       <span>📍 ${r.state}, ${r.zone}</span>
       <span class="mono">${r.programmeType}</span>
@@ -538,6 +586,20 @@ function card(r){
   // out to a generic external page.
   el.querySelector('button.inst-link').addEventListener('click', () => {
     state.instFilter = r.institution;
+    state.unitFilter = ''; document.getElementById('unitSelect').value = '';
+    state.progQuery = ''; document.getElementById('progInput').value = '';
+    state.visibleCount = PAGE_SIZE;
+    refreshDependentOptions();
+    render();
+    document.querySelector('.layout').scrollIntoView({behavior:'smooth'});
+  });
+  // Faculty -> Programmes navigation: clicking a faculty/school drops
+  // straight into the list of programmes under that faculty.
+  const facLink = el.querySelector('button.fac-link');
+  if(facLink) facLink.addEventListener('click', () => {
+    state.instFilter = r.institution;
+    state.unitFilter = r.unit;
+    document.getElementById('unitSelect').value = r.unit;
     state.progQuery = ''; document.getElementById('progInput').value = '';
     state.visibleCount = PAGE_SIZE;
     refreshDependentOptions();
@@ -585,9 +647,11 @@ function openCompareView(){
     modalBody.querySelector('.grid').appendChild(card(rows[0]));
   } else {
     heading.textContent = 'Side-by-side comparison';
+    const unitLabels = [...new Set(rows.map(r => r.unitLabel))];
+    const unitFieldLabel = unitLabels.join(' / '); // e.g. "Faculty" alone, or "Faculty / School" when comparing across institution types
     const fields = [
       ['Institution','institution'], ['Type','kindLabel'], ['Programme','programme'],
-      ['Award type','programmeType'],
+      [unitFieldLabel,'unit'], ['Award type','programmeType'],
       ['Cut-off mark','__soon__'], ['Accreditation','__soon__'],
       ['State','state'], ['Zone','zone'], ['Proprietorship','proprietorship'], ['Website','website'],
     ];
