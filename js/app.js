@@ -49,7 +49,7 @@ const SHEET_SOURCES = {
     columns: { institution: "Colleges of Health & Technology", programme: "Programmes", programmeType: "Programme Type", state: "State", website: "Website Programs", proprietorship: "Type of Proprietary" },
   },
   nursing: {
-    gid: "2077806956",
+    gid: "1278865231",
     columns: { institution: "Schools of Nursing and Midwifery", programme: "Programmes", programmeType: "Program Type", state: "State", website: "Website Programs", proprietorship: "Type of Proprietary" },
   },
 };

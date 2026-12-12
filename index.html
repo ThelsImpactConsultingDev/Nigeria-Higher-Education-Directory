@@ -176,6 +176,56 @@
   <div class="sub">Built for parents, JAMBites, students and researchers evaluating their options.</div>
 </footer>
 
+<div class="fb-overlay" id="fbOverlay">
+  <div class="fb-pop">
+    <button class="fb-x" id="fbClose" aria-label="Close">&#10005;</button>
+    <div id="fbFormView">
+      <h3>Help us improve the directory</h3>
+      <p class="fb-sub">Under a minute.</p>
+
+      <p class="fb-q">Which best describes you?</p>
+      <select id="fbQ1"><option value="">Choose one</option><option>Parent/guardian</option><option>JAMB/UTME candidate</option><option>Current student</option><option>Researcher/analyst</option><option>School counsellor/teacher</option><option>Other</option></select>
+
+      <p class="fb-q">Did you find what you were looking for?</p>
+      <select id="fbQ2"><option value="">Choose one</option><option>Yes</option><option>Partly</option><option>No</option></select>
+
+      <p class="fb-q">What should we add next? <i>(up to 3)</i></p>
+      <div class="fb-checks" id="fbQ3">
+        <label><input type="checkbox"> Cut-off marks</label>
+        <label><input type="checkbox"> Accreditation status</label>
+        <label><input type="checkbox"> UTME score matching</label>
+        <label><input type="checkbox"> Tuition and fees</label>
+        <label><input type="checkbox"> Admission requirements</label>
+        <label><input type="checkbox"> Health colleges and monotechnics</label>
+        <label><input type="checkbox"> Scholarships</label>
+      </div>
+
+      <p class="fb-q">Anything missing or wrong? <i>(optional)</i></p>
+      <textarea id="fbNote" rows="2" placeholder="Tell us which institution or programme"></textarea>
+
+      <p class="fb-q">How should we tell you when the next phase launches?</p>
+      <select id="fbMeth"><option value="">Choose one</option><option value="Email">Email me</option><option value="WhatsApp">WhatsApp me</option><option value="None">No thanks, I'll check back myself</option></select>
+
+      <div id="fbCbox" style="display:none">
+        <p class="fb-q" id="fbClabel">Email address</p>
+        <input type="text" id="fbCinput" placeholder="name@example.com">
+        <p class="fb-q">First name <i>(optional)</i></p>
+        <input type="text" id="fbFirstName">
+        <label class="fb-consent"><input type="checkbox" id="fbConsent"> I agree that Data Intelligence &amp; Analytics may contact me about updates to the directory. I can withdraw consent at any time. <a href="#" onclick="return false">Privacy Notice</a></label>
+      </div>
+
+      <p class="fb-err" id="fbErr"></p>
+      <button class="fb-send" id="fbSend">Send feedback</button>
+    </div>
+
+    <div class="fb-thanks" id="fbThanks">
+      <h3>Thank you!</h3>
+      <p class="fb-sub">Your feedback helps us decide what to build next.</p>
+    </div>
+  </div>
+</div>
+
 <script src="js/app.js"></script>
+<script src="js/feedback.js"></script>
 </body>
 </html>
