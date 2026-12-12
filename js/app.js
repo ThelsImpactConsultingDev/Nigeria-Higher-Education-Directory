@@ -208,6 +208,15 @@ function awardTypeApplies(type){
   return type !== "universities";
 }
 
+/* Monotechnics, Colleges of Health and Nursing & Midwifery tabs have no
+   faculty/school/department column in the sheet, so unlike Universities,
+   Colleges of Education and Polytechnics, the field is never populated for
+   them -- hide it entirely for those three rather than showing it blank. */
+const NO_UNIT_KINDS = new Set(["monotechnics", "health", "nursing"]);
+function unitApplies(type){
+  return !NO_UNIT_KINDS.has(type);
+}
+
 const fmt = n => n.toLocaleString('en-US');
 
 let toastTimer = null;
@@ -345,6 +354,18 @@ function syncAwardTypeVisibility(){
 }
 syncAwardTypeVisibility();
 
+/* Faculty/School/Department is only meaningful for the institution types
+   whose sheet actually carries that column -- hide the whole field for
+   Monotechnics, Colleges of Health and Nursing & Midwifery. */
+function syncUnitVisibility(){
+  document.getElementById('unitField').style.display = unitApplies(state.type) ? '' : 'none';
+  if(!unitApplies(state.type) && state.unitFilter){
+    state.unitFilter = '';
+    document.getElementById('unitSelect').value = '';
+  }
+}
+syncUnitVisibility();
+
 const zoneStrip = document.getElementById('zoneStrip');
 zoneOrder.forEach(z => {
   const count = ALL.filter(r=>r.zone===z).length;
@@ -374,6 +395,7 @@ document.querySelectorAll('#typeToggle button').forEach(btn => {
     document.getElementById('unitSelectLabel').textContent =
       (KIND_META[btn.dataset.type] ? KIND_META[btn.dataset.type].unitLabel : 'Faculty / School / Department');
     syncAwardTypeVisibility();
+    syncUnitVisibility();
     refreshDependentOptions();
     state.visibleCount = PAGE_SIZE;
     render();
@@ -429,6 +451,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.remove('active'));
   document.querySelector('#typeToggle button[data-type="all"]').classList.add('active');
   syncAwardTypeVisibility();
+  syncUnitVisibility();
   refreshDependentOptions();
   render();
 });
@@ -441,7 +464,7 @@ function filtered(){
     if(state.stateFilter && !r.state.toLowerCase().includes(state.stateFilter.toLowerCase())) return false;
     if(!state.owners.has(r.proprietorship)) return false;
     if(awardTypeApplies(state.type) && state.progTypeFilter && r.programmeType !== state.progTypeFilter) return false;
-    if(state.unitFilter && !r.unit.toLowerCase().includes(state.unitFilter.toLowerCase())) return false;
+    if(unitApplies(state.type) && state.unitFilter && !r.unit.toLowerCase().includes(state.unitFilter.toLowerCase())) return false;
     if(state.progQuery && !r.programme.toLowerCase().includes(state.progQuery)) return false;
     if(state.heroQuery){
       const hay = (r.programme+" "+r.institution+" "+r.state+" "+r.unit).toLowerCase();
@@ -501,7 +524,7 @@ function renderActiveFilters(){
   if(state.instFilter) chips.push(['Institution: '+state.instFilter, () => { state.instFilter=''; }]);
   if(state.zone) chips.push(['Zone: '+state.zone, () => { state.zone=null; document.getElementById('zoneSelect').value=''; }]);
   if(state.stateFilter) chips.push(['State: '+state.stateFilter, () => { state.stateFilter=''; document.getElementById('stateSelect').value=''; }]);
-  if(state.unitFilter) chips.push(['Faculty/School: '+state.unitFilter, () => { state.unitFilter=''; document.getElementById('unitSelect').value=''; refreshDependentOptions(); }]);
+  if(unitApplies(state.type) && state.unitFilter) chips.push(['Faculty/School: '+state.unitFilter, () => { state.unitFilter=''; document.getElementById('unitSelect').value=''; refreshDependentOptions(); }]);
   if(state.progQuery) chips.push(['Programme: "'+state.progQuery+'"', () => { state.progQuery=''; document.getElementById('progInput').value=''; }]);
   if(awardTypeApplies(state.type) && state.progTypeFilter) chips.push(['Award: '+state.progTypeFilter, () => { state.progTypeFilter=''; document.getElementById('progTypeSelect').value=''; }]);
   if(state.owners.size < 3) chips.push(['Ownership: '+[...state.owners].join(', '), () => { state.owners=new Set(['Federal','State','Private']); document.querySelectorAll('#ownerFilters input').forEach(i=>i.checked=true); }]);
@@ -535,7 +558,7 @@ function card(r){
     </div>
     <div class="prog">${r.programme}</div>
     <button type="button" class="inst inst-link" title="See every faculty and programme at ${r.institution}">${r.institution}</button>
-    <button type="button" class="fac fac-link" title="See every programme under ${r.unitLabel} of ${r.unit}">${r.unitLabel}: ${r.unit}</button>
+    ${r.unit ? `<button type="button" class="fac fac-link" title="See every programme under ${r.unitLabel} of ${r.unit}">${r.unitLabel}: ${r.unit}</button>` : ''}
     <div class="meta">
       <span>📍 ${r.state}, ${r.zone}</span>
       <span class="mono">${r.programmeType}</span>
@@ -572,7 +595,8 @@ function card(r){
   });
   // Faculty -> Programmes navigation: clicking a faculty/school drops
   // straight into the list of programmes under that faculty.
-  el.querySelector('button.fac-link').addEventListener('click', () => {
+  const facLink = el.querySelector('button.fac-link');
+  if(facLink) facLink.addEventListener('click', () => {
     state.instFilter = r.institution;
     state.unitFilter = r.unit;
     document.getElementById('unitSelect').value = r.unit;
