@@ -3,6 +3,11 @@
 
 var INTERVAL_MS = 3 * 60 * 1000;
 var STORAGE_KEY = "nhedFeedbackDone";
+// FormSubmit.co needs no account: first real submission sends a one-time
+// confirmation email to this address, which must be clicked once to start
+// forwarding. No code change needed to point it elsewhere later -- just
+// swap the address.
+var FORM_ENDPOINT = "https://formsubmit.co/ajax/researchdata.thels@gmail.com";
 
 function isDone(){
   try { return localStorage.getItem(STORAGE_KEY) === "1"; } catch(e){ return false; }
@@ -28,6 +33,8 @@ var err = document.getElementById("fbErr");
 var q1 = document.getElementById("fbQ1");
 var q2 = document.getElementById("fbQ2");
 var consent = document.getElementById("fbConsent");
+var note = document.getElementById("fbNote");
+var firstName = document.getElementById("fbFirstName");
 
 var timer = null;
 
@@ -55,19 +62,50 @@ meth.onchange = function(){
 };
 
 sendBtn.onclick = function(){
-  var checked = document.querySelectorAll("#fbQ3 input:checked").length;
+  var checkedBoxes = document.querySelectorAll("#fbQ3 input:checked");
   if (!q1.value || !q2.value){ err.textContent = "Answer the first two questions."; return; }
-  if (checked < 1 || checked > 3){ err.textContent = "Pick 1 to 3 options for what to add next."; return; }
+  if (checkedBoxes.length < 1 || checkedBoxes.length > 3){ err.textContent = "Pick 1 to 3 options for what to add next."; return; }
   if (!meth.value){ err.textContent = "Choose how we should reach you."; return; }
   if (meth.value === "Email" || meth.value === "WhatsApp"){
     if (!cin.value.trim()){ err.textContent = "Enter your contact detail."; return; }
     if (!consent.checked){ err.textContent = "Tick the consent box so we can contact you."; return; }
   }
-  formView.style.display = "none";
-  thanks.style.display = "block";
-  markDone();
-  stopLoop();
-  setTimeout(hidePopup, 2200);
+
+  var wantNext = [];
+  checkedBoxes.forEach(function(box){ wantNext.push(box.closest("label").textContent.trim()); });
+
+  var payload = {
+    _subject: "Nigeria Higher Education Directory — feedback",
+    "Respondent type": q1.value,
+    "Found what they needed": q2.value,
+    "Wants added next": wantNext.join(", "),
+    "Missing/wrong note": note.value.trim() || "(none)",
+    "Contact method": meth.value,
+    "Contact detail": meth.value === "None" ? "(not provided)" : cin.value.trim(),
+    "First name": firstName.value.trim() || "(not provided)",
+    "Page URL": location.href,
+  };
+
+  err.textContent = "";
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Sending…";
+
+  fetch(FORM_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify(payload),
+  }).then(function(res){
+    if (!res.ok) throw new Error("bad status");
+    formView.style.display = "none";
+    thanks.style.display = "block";
+    markDone();
+    stopLoop();
+    setTimeout(hidePopup, 2200);
+  }).catch(function(){
+    err.textContent = "Couldn't send that just now — please try again.";
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Send feedback";
+  });
 };
 
 closeBtn.onclick = function(){
