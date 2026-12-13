@@ -550,7 +550,7 @@ function card(r){
   el.className = 'card';
   const siteAction = hasRealWebsite(r.website)
     ? `<a href="https://${r.website}" target="_blank" rel="noopener">Visit site</a>`
-    : `<a href="not-available.html" target="_blank" rel="noopener" class="unavailable">Visit site (Not Available)</a>`;
+    : `<button type="button" class="unavailable" disabled>Visit site (Coming soon)</button>`;
   el.innerHTML = `
     <div class="card-top">
       <span class="badge type">${r.kindLabel}</span>
@@ -665,7 +665,7 @@ function openCompareView(){
         let val = key === '__soon__' ? '<span class="soon-inline">Coming soon</span>' : r[key];
         if(key==='website') val = hasRealWebsite(val)
           ? `<a href="https://${val}" target="_blank">${val}</a>`
-          : `<a href="not-available.html" target="_blank" class="unavailable">Visit site (Not Available)</a>`;
+          : `<button type="button" class="unavailable" disabled>Visit site (Coming soon)</button>`;
         html += `<td>${val}</td>`;
       });
       html += '</tr>';
