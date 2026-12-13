@@ -8,6 +8,11 @@ var STORAGE_KEY = "nhedFeedbackDone";
 // forwarding. No code change needed to point it elsewhere later -- just
 // swap the address.
 var FORM_ENDPOINT = "https://formsubmit.co/ajax/researchdata.thels@gmail.com";
+// Apps Script web app bound to the "Nigeria Higher Ed Directory — Feedback
+// Responses" Google Sheet; appends one row per submission. Best-effort only
+// -- a failure here never blocks the FormSubmit email send above, since that
+// one drives the on-page success/error state.
+var SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbzmwd3GNH4X-lLjiKyx305D3DTjAXI6GUj2XQJE93kZijPOCgrX6ol_Tkro4P18pC05/exec";
 
 function isDone(){
   try { return localStorage.getItem(STORAGE_KEY) === "1"; } catch(e){ return false; }
@@ -89,6 +94,15 @@ sendBtn.onclick = function(){
   err.textContent = "";
   sendBtn.disabled = true;
   sendBtn.textContent = "Sending…";
+
+  // Fire-and-forget copy into the Sheet. text/plain avoids a CORS preflight
+  // that the Apps Script endpoint doesn't handle; its contents are still the
+  // same JSON string, which doPost() there parses the same way.
+  fetch(SHEET_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+  }).catch(function(){ /* non-fatal -- email send below still has to succeed */ });
 
   fetch(FORM_ENDPOINT, {
     method: "POST",
