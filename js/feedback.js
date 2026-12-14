@@ -3,17 +3,40 @@
 
 var INTERVAL_MS = 3 * 60 * 1000;
 var STORAGE_KEY = "nhedFeedbackDone";
+// Anchors the 3-minute cycle to a real clock timestamp (not just an
+// in-tab timer), so the cycle keeps running across reloads, closed tabs
+// and days-later return visits -- not just while one tab stays open.
+var START_KEY = "nhedFeedbackStart";
 // FormSubmit.co needs no account: first real submission sends a one-time
 // confirmation email to this address, which must be clicked once to start
 // forwarding. No code change needed to point it elsewhere later -- just
 // swap the address.
 var FORM_ENDPOINT = "https://formsubmit.co/ajax/researchdata.thels@gmail.com";
+// Apps Script web app bound to the "Nigeria Higher Ed Directory — Feedback
+// Responses" Google Sheet; appends one row per submission. Best-effort only
+// -- a failure here never blocks the FormSubmit email send above, since that
+// one drives the on-page success/error state.
+var SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbzmwd3GNH4X-lLjiKyx305D3DTjAXI6GUj2XQJE93kZijPOCgrX6ol_Tkro4P18pC05/exec";
 
 function isDone(){
   try { return localStorage.getItem(STORAGE_KEY) === "1"; } catch(e){ return false; }
 }
 function markDone(){
   try { localStorage.setItem(STORAGE_KEY, "1"); } catch(e){}
+}
+
+// First call on a browser sets the anchor to now; every later call (any
+// page load, any later day) reads that same stored timestamp back, so
+// "time since first visit" keeps accumulating independently of whether
+// the tab was open the whole time.
+function getStart(){
+  try {
+    var stored = localStorage.getItem(START_KEY);
+    if (stored) return parseInt(stored, 10);
+    var now = Date.now();
+    localStorage.setItem(START_KEY, String(now));
+    return now;
+  } catch(e){ return Date.now(); }
 }
 
 if (isDone()) return;
@@ -37,6 +60,7 @@ var note = document.getElementById("fbNote");
 var firstName = document.getElementById("fbFirstName");
 
 var timer = null;
+var start = getStart();
 
 function showPopup(){
   if (isDone()) { stopLoop(); return; }
@@ -46,8 +70,26 @@ function hidePopup(){
   overlay.classList.remove("open");
 }
 function stopLoop(){
-  if (timer) { clearInterval(timer); timer = null; }
+  if (timer) { clearTimeout(timer); timer = null; }
   hidePopup();
+}
+
+// How long until the next 3-minute mark since `start`, wherever in the
+// cycle "now" currently falls -- e.g. if the visitor left for 10 minutes
+// and came back, this still lands on the same 3/6/9-minute grid rather
+// than restarting a fresh 3-minute wait from the moment they returned.
+function msUntilNextShow(){
+  var elapsed = Date.now() - start;
+  var remainder = elapsed % INTERVAL_MS;
+  return INTERVAL_MS - remainder;
+}
+
+function scheduleNext(){
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(function(){
+    showPopup();
+    scheduleNext();
+  }, msUntilNextShow());
 }
 
 meth.onchange = function(){
@@ -90,6 +132,15 @@ sendBtn.onclick = function(){
   sendBtn.disabled = true;
   sendBtn.textContent = "Sending…";
 
+  // Fire-and-forget copy into the Sheet. text/plain avoids a CORS preflight
+  // that the Apps Script endpoint doesn't handle; its contents are still the
+  // same JSON string, which doPost() there parses the same way.
+  fetch(SHEET_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+  }).catch(function(){ /* non-fatal -- email send below still has to succeed */ });
+
   fetch(FORM_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -114,8 +165,12 @@ closeBtn.onclick = function(){
   hidePopup();
 };
 
-// First prompt a little after load, then repeat every 3 minutes until submitted.
-setTimeout(showPopup, INTERVAL_MS);
-timer = setInterval(showPopup, INTERVAL_MS);
+// If the visitor was already away long enough to be overdue (e.g. they
+// closed the tab 10 minutes ago and just came back), show it right away
+// instead of waiting out a fresh cycle first.
+if (Date.now() - start >= INTERVAL_MS){
+  showPopup();
+}
+scheduleNext();
 
 })();

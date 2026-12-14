@@ -218,8 +218,13 @@
     border:1px solid var(--line); color:var(--navy); background:#FBFAF6;
   }
   .card-actions a:hover{border-color:var(--navy);}
-  .card-actions a.unavailable, .compare-table a.unavailable{color:var(--ink-muted); font-style:italic;}
-  .card-actions a.unavailable:hover{border-color:var(--line);}
+  .card-actions .unavailable, .compare-table .unavailable{
+    color:var(--ink-muted); font-style:italic; cursor:not-allowed; font-family:inherit;
+  }
+  .card-actions .unavailable:hover{border-color:var(--line);}
+  .compare-table button.unavailable{
+    background:none; border:none; padding:0; margin:0; font-size:inherit; text-align:left;
+  }
   .card-actions button.add{background:var(--navy); color:#fff; border:1px solid #fff;}
   .card-actions button.add.added{background:var(--blue); color:#fff; border:1px solid #fff;}
 

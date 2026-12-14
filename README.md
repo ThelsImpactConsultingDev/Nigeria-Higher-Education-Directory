@@ -1,8 +1,9 @@
 # Nigeria Higher Education Directory
 
 A plain HTML/CSS/JS site listing programmes across Nigerian universities,
-colleges of education and polytechnics — search by programme, filter by
-state, zone and ownership, and compare up to 3 listings side by side.
+colleges of education, polytechnics, monotechnics, colleges of health and
+schools of nursing & midwifery — search by programme, filter by state, zone
+and ownership, and compare up to 3 listings side by side.
 
 No build step, no server-side code, no CI pipeline. The page fetches its
 data live from a Google Sheet on every load — edit the sheet and reload,
@@ -14,6 +15,8 @@ nothing to regenerate.
 index.html               the page — markup only
 css/styles.css            all styling, including the mobile/tablet breakpoints
 js/app.js                 fetches + parses the Google Sheet CSVs, filtering, search, sorting, compare tray, render logic
+js/feedback.js            the recurring feedback popup — see "Feedback" below
+not-available.html        unused leftover page; nothing links to it anymore (see "Known data gaps")
 data/source.xlsx          legacy dataset, no longer read by the app (kept for reference)
 assets/logo.png           site logo / favicon
 ```
@@ -50,6 +53,14 @@ It has 6 tabs, each mapped to one category in `SHEET_SOURCES` in `js/app.js`:
 
 Column names must match the sheet headers exactly (including the existing
 spellings such as `Programm Type` and `Monotechnis`).
+
+Monotechnics, Colleges of Health and Nursing & Midwifery have no
+Faculty/School/Department column in the sheet (hence no `unit` entry in
+their `columns` mapping above), so the app hides that field entirely for
+those three — both the filter dropdown and the card/compare line — rather
+than showing it blank. See `unitApplies()` in `js/app.js` if a unit column
+is ever added for one of them; it'd need removing from the
+`NO_UNIT_KINDS` set there.
 
 To edit: open the sheet, edit the relevant tab, done — the site re-fetches
 on every page load, no re-publish step needed. If you rename a column
@@ -90,12 +101,41 @@ URL bar.
 
 - **Cut-off marks** — not sourced; the UI shows "coming soon".
 - **Accreditation status** — not sourced; the UI shows "coming soon".
-- **Monotechnics and colleges of health** — no listings loaded yet.
 - **Award type** — only colleges of education carry a real one; universities
   and polytechnics show "Not specified".
-- **Websites** — missing for some institutions.
+- **Websites** — missing for some institutions. A listing with no real
+  website (or a placeholder value like "N/A"/"Unavailable", see
+  `NOT_AVAILABLE_WEBSITE_VALUES` in `js/app.js`) shows a disabled, greyed-out
+  "Visit site (Coming soon)" button instead of a link.
 - **Polytechnics** — website column is still the old `WEBSITE` header and has not
   been re-verified/updated like the Universities and Colleges of Education tabs were.
+
+## Feedback
+
+The popup in the bottom corner (`js/feedback.js`) asks a short set of
+questions and, on submit, sends the response to two places at once:
+
+- **Email** — `researchdata.thels@gmail.com`, via FormSubmit.co (no account
+  needed). FormSubmit requires clicking a one-time confirmation link sent to
+  that address the *first* time a submission is ever sent to it — until
+  that's clicked, submissions are silently dropped rather than delivered.
+- **Google Sheet** — [Nigeria Higher Ed Directory — Feedback
+  Responses](https://docs.google.com/spreadsheets/d/1g6y1VjLL-v6H2ErRd5m9_Bg2hIBh2fAATUjKBkcCFsg/edit),
+  via a small Apps Script "web app" deployed from that sheet (`Extensions >
+  Apps Script`, deployed as "Execute as: Me" / "Who has access: Anyone"; the
+  deployed URL is `SHEET_ENDPOINT` in `js/feedback.js`). It runs under
+  whichever Google account deployed it — if that account changes or the
+  deployment is deleted, this copy silently stops while the email keeps
+  working, since the Sheet write is a fire-and-forget secondary call that
+  never blocks the email send.
+
+The popup itself first appears 3 minutes after a visitor's first ever visit,
+then every 3 minutes after that, until they submit (tracked in
+`localStorage`, key `nhedFeedbackDone`). That cycle is anchored to a stored
+clock timestamp (`nhedFeedbackStart`), not just an in-tab timer, so it keeps
+counting across reloads, closed tabs and return visits days later — a
+visitor who comes back overdue sees it immediately rather than waiting out
+a fresh 3-minute cycle.
 
 ## Deploying
 
